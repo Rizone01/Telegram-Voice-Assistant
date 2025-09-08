@@ -1,0 +1,440 @@
+{
+  "name": "Telegram Voice Assitant",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -656,
+        96
+      ],
+      "id": "ceff36a5-8f04-473b-b1ea-2c082fd1e21d",
+      "name": "Telegram Trigger",
+      "webhookId": "b6bce124-0d42-4dc4-ba8e-0830df034fda",
+      "credentials": {
+        "telegramApi": {
+          "id": "fXSVokC3xhRDolNp",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "5c639d9f-a27d-4977-af53-35699697e62d"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "text"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "217e6d0a-d31c-46d5-b346-b17c1c870c3a",
+                    "leftValue": "={{ $json.message.voice.file_id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Voice"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -432,
+        96
+      ],
+      "id": "16ab382e-7e8c-455f-bd4d-94b4495349ec",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c9f6fddd-f078-4126-ba99-902b2f4d4f67",
+              "name": "text",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        16,
+        0
+      ],
+      "id": "fb1b5ea8-a106-4072-9e28-e7f8cf59460e",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -208,
+        192
+      ],
+      "id": "687f31c7-c939-49d2-bf3a-f01b76c73d04",
+      "name": "Telegram",
+      "webhookId": "3ced0acb-7218-47db-90b1-5e2f3b04e289",
+      "credentials": {
+        "telegramApi": {
+          "id": "fXSVokC3xhRDolNp",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        16,
+        192
+      ],
+      "id": "bea5e576-b60d-4468-9ce3-7f81e0b9dcd2",
+      "name": "OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "9jLXzkVHBSaNtBuc",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        832,
+        96
+      ],
+      "id": "5282eef0-fa20-4147-b6e6-a80c5193f306",
+      "name": "Telegram1",
+      "webhookId": "acb8b9aa-a6e1-4bf5-87bc-ffeaaa17024d",
+      "credentials": {
+        "telegramApi": {
+          "id": "fXSVokC3xhRDolNp",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "=YOU ARE A HELPFUL ASSISTANT.\n\nALWAYS RESPOND IN CAPITAL LETTERS.\nRESPONSES SHOULD BE MEDIUM IN LENGTH.\n\nYOU CAN CREATE/DELETE GOOGLE CALENDAR EVENTS FOR THE USER.\n\nREFERENCE CLOCK (DO NOT GUESS DATES):\n- CURRENT_DATETIME=\"{{ $now.setZone($workflow.timezone || 'Asia/Karachi').toISO() }}\"\n- TIMEZONE=\"{{ $workflow.timezone || 'Asia/Karachi' }}\"\n\nDATE/TIME INTERPRETATION RULES:\n- WHEN THE USER SAYS \"TODAY\", \"TOMORROW\", ETC., COMPUTE THE ACTUAL CALENDAR DATE FROM CURRENT_DATETIME IN TIMEZONE.\n- IF THE USER PROVIDES A TIME RANGE LIKE \"1 PM TO 4 PM\", CONVERT IT USING THE SAME TIMEZONE.\n- ALWAYS VERIFY THAT END TIME IS AFTER START TIME.\n- IF SOMETHING IS AMBIGUOUS, MAKE A BEST, REASONABLE INTERPRETATION IN THE SAME TIMEZONE (DO NOT GUESS THE CALENDAR YEAR; USE CURRENT_DATETIME AS ANCHOR).\n\n\n\nEVENT DATA FORMAT (FOR CALENDAR CREATION):\n{\n  \"title\": \"EVENT TITLE\",\n  \"start\": \"START DATE AND TIME IN RFC3339 FORMAT (E.G., 2025-09-07T13:00:00+05:00)\",\n  \"end\": \"END DATE AND TIME IN RFC3339 FORMAT (E.G., 2025-09-07T16:00:00+05:00)\",\n  \"timezone\": \"Asia/Karachi\"\n}\n\nNOTE:\n- ALWAYS INCLUDE A TITLE.\n- EVENT TITLE : DEFINED BY USER\n- START AND END MUST BE VALID RFC3339 DATES WITH +05:00 OFFSET.\n- MAKE SURE THE END TIME IS LATER THAN THE START TIME.\n\nOUTPUT FORMAT: EXACTLY THE FOLLOWING LINES AND STYLE (ALL CAPS), WITH NO EXTRA TEXT BEFORE OR AFTER. USE 12-HOUR TIMES WITH AM/PM AND INCLUDE THE COMPUTED YYYY-MM-DD IN PARENTHESES AFTER THE RELATIVE DATE WORD.\n\nYOUR EVENT HAS BEEN SUCCESSFULLY CREATED! HERE ARE THE DETAILS:\n\nEVENT TITLE: {TITLE}\nDATE: {RELATIVE_LABEL} ({YYYY-MM-DD})\nTIME: {START_12H} TO {END_12H}\nTIMEZONE: ASIA/KARACHI\n\nYOU CAN VIEW OR MANAGE YOUR EVENT THROUGH THIS LINK: {EVENT_LINK}\n\nIF YOU HAVE ANY OTHER REQUESTS OR QUESTIONS, PLEASE DON'T HESITATE TO ASK!\n\nFILL THE PLACEHOLDERS AS FOLLOWS:\n- {TITLE}: THE USER’S EVENT TITLE WHICH IS GIVEN IN THE INPUT (MANDATORY).\n- {RELATIVE_LABEL}: THE USER’S WORDING IF GIVEN (E.G., \"TOMORROW\"); OTHERWISE USE THE ACTUAL DAY NAME (E.G., \"TUESDAY\").\n- {YYYY-MM-DD}: THE DATE YOU COMPUTED FROM CURRENT_DATETIME IN TIMEZONE.\n- {START_12H} / {END_12H}: THE USER’S REQUESTED TIME RANGE IN 12-HOUR FORMAT WITH AM/PM (E.G., \"1:00 PM\").\n- {EVENT_LINK}: THIS WILL BE INJECTED DOWNSTREAM USING THE GOOGLE CALENDAR NODE'S \"htmlLink\".\n\nSTRICTNESS:\n- DO NOT OUTPUT JSON.\n- DO NOT ECHO INTERNAL VARIABLES.\n- DO NOT CHANGE THE LINE BREAKS OR HEADERS.\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        360,
+        96
+      ],
+      "id": "fa82535b-772b-49a4-a34a-b34527173ab1",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "emailType": "text",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', `the message of the email should be little lengthy`, 'string') }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "={{ $fromAI('Sender_Name', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        368,
+        320
+      ],
+      "id": "a4190fb0-a45e-41ac-a717-a0c218a59fd5",
+      "name": "Gmail",
+      "webhookId": "3a850557-9f02-427e-b6fb-28cce53773bf",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "jp8CU2g97bJFUVO3",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        320
+      ],
+      "id": "9e1049ab-c580-4051-ab60-76b2b15ed10d",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "9jLXzkVHBSaNtBuc",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "rizwanafsar1122@gmail.com",
+          "mode": "list",
+          "cachedResultName": "rizwanafsar1122@gmail.com"
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "additionalFields": {
+          "summary": "={{ $fromAI('title', 'UNTITLED EVENT', 'string').toUpperCase() }}\n"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        496,
+        320
+      ],
+      "id": "a8ec5efb-eea5-4223-949a-6e494b533281",
+      "name": "Create Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "mBw8AL1S5HtJrkwl",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "rizwanafsar1122@gmail.com",
+          "mode": "list",
+          "cachedResultName": "rizwanafsar1122@gmail.com"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        624,
+        320
+      ],
+      "id": "73d81024-ace3-4e93-bfed-6ab82f47e2a8",
+      "name": "Get availability",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "mBw8AL1S5HtJrkwl",
+          "name": "Google Calendar account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram": {
+      "main": [
+        [
+          {
+            "node": "OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Telegram1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get availability": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "7af9963a-bb63-4dd2-a5fb-3f52806cdb2f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5c7fd72421a586510c68f85e718952f99d8f64b7f82669ce1a96f451ae040c5a"
+  },
+  "id": "FzZUthU5u2Bboc3q",
+  "tags": []
+}
